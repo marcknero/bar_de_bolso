@@ -57,3 +57,9 @@ flutter run
 * **Autor:** [Marcos Vinícius S. A. Oliveira]
 * **Contexto:** Projeto de disciplina de Desenvolvimento Mobile (Front-end, Navegação e Consumo de Dados)
 * **Contato / Repositório:** [GITHUB](http://github.com/marcknero)
+
+## Release
+
+* **Release Page:** [[APK Release](https://github.com/marcknero/bar_de_bolso/releases/tag/v1.0.0)]
+* **Download Direto:** [[Download APK](https://github.com/marcknero/bar_de_bolso/releases/download/v1.0.0/bar_de_bolso.apk)]
+
