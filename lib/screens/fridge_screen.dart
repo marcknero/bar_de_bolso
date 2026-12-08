@@ -16,20 +16,34 @@ class FridgeScreen extends StatefulWidget {
 
 class _FridgeScreenState extends State<FridgeScreen> {
   final TextEditingController _ingredientController = TextEditingController();
+  final FocusNode _ingredientFocusNode = FocusNode();
 
   @override
   void dispose() {
     _ingredientController.dispose();
+    _ingredientFocusNode.dispose();
     super.dispose();
+  }
+
+  void _clearSearchField(BarProvider provider) {
+    if (_ingredientController.text.isNotEmpty) {
+      _ingredientController.clear();
+    }
+    if (provider.ingredientSearchQuery.isNotEmpty) {
+      provider.updateIngredientSearchQuery('');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Consumer<BarProvider>(
-      builder: (context, provider, _) {
-        final selected = provider.selectedIngredients.toList()..sort();
-        final availableOptions = provider.filteredIngredients;
-        final matches = provider.evaluateFridgeMatches(maxMissing: 2);
+      builder: (BuildContext context, BarProvider provider, _) {
+        final List<String> selected = provider.selectedIngredients.toList()..sort();
+        final List<String> availableOptions = provider.filteredIngredients;
+        final ({
+          List<IngredientMatch> almostReady,
+          List<IngredientMatch> readyNow,
+        }) matches = provider.evaluateFridgeMatches(maxMissing: 2);
 
         return Scaffold(
           appBar: AppBar(
@@ -39,8 +53,8 @@ class _FridgeScreenState extends State<FridgeScreen> {
                 TextButton(
                   onPressed: () {
                     provider.clearSelectedIngredients();
-                    _ingredientController.clear();
-                    provider.updateIngredientSearchQuery('');
+                    _clearSearchField(provider);
+                    _ingredientFocusNode.requestFocus();
                   },
                   child: const Text(
                     'Limpar',
@@ -54,16 +68,17 @@ class _FridgeScreenState extends State<FridgeScreen> {
             children: [
               TextField(
                 controller: _ingredientController,
+                focusNode: _ingredientFocusNode,
                 onChanged: provider.updateIngredientSearchQuery,
                 decoration: InputDecoration(
-                  hintText: 'Digite para filtrar ingredientes (ex: rum, lime, mint)...',
+                  hintText: 'Digite para filtrar ingredientes (ex: rum, limão, café)...',
                   prefixIcon: const Icon(Icons.filter_list),
                   suffixIcon: _ingredientController.text.isNotEmpty
                       ? IconButton(
                           icon: const Icon(Icons.clear),
                           onPressed: () {
-                            _ingredientController.clear();
-                            provider.updateIngredientSearchQuery('');
+                            _clearSearchField(provider);
+                            _ingredientFocusNode.requestFocus();
                           },
                         )
                       : null,
@@ -83,7 +98,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: selected.map((ing) {
+                  children: selected.map((String ing) {
                     return InputChip(
                       label: Text(ing),
                       selected: true,
@@ -115,12 +130,19 @@ class _FridgeScreenState extends State<FridgeScreen> {
                         child: Wrap(
                           spacing: 8,
                           runSpacing: 8,
-                          children: availableOptions.map((ing) {
-                            final isSelected = provider.selectedIngredients.contains(ing);
+                          children: availableOptions.map((String ing) {
+                            final bool isSelected =
+                                provider.selectedIngredients.contains(ing);
                             return FilterChip(
                               label: Text(ing),
                               selected: isSelected,
-                              onSelected: (_) => provider.toggleIngredient(ing),
+                              onSelected: (bool nowSelected) {
+                                provider.toggleIngredient(ing);
+                                if (nowSelected) {
+                                  _clearSearchField(provider);
+                                  _ingredientFocusNode.requestFocus();
+                                }
+                              },
                             );
                           }).toList(),
                         ),
@@ -200,7 +222,7 @@ class _MatchSection extends StatelessWidget {
             style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
           )
         else
-          ...items.map((match) {
+          ...items.map((IngredientMatch match) {
             final Drink drink = match.drink;
             return DrinkCard(
               drink: drink,

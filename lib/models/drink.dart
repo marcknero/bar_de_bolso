@@ -1,3 +1,5 @@
+import '../core/utils/ingredient_translator.dart';
+
 class Drink {
   final String id;
   final String name;
@@ -28,7 +30,7 @@ class Drink {
       final rawMeas = json['strMeasure$i'] as String?;
 
       if (rawIng != null && rawIng.trim().isNotEmpty) {
-        parsedIngredients.add(rawIng.trim().toLowerCase());
+        parsedIngredients.add(IngredientTranslator.translateIngredient(rawIng));
         parsedMeasures.add((rawMeas ?? '').trim());
       }
     }
@@ -38,7 +40,9 @@ class Drink {
     return Drink(
       id: json['idDrink'] as String? ?? '',
       name: json['strDrink'] as String? ?? 'Drink sem nome',
-      category: json['strCategory'] as String? ?? 'Outros',
+      category: IngredientTranslator.translateCategory(
+        json['strCategory'] as String? ?? 'Outros',
+      ),
       isAlcoholic: !alcoholicField.contains('non alcoholic'),
       instructions: json['strInstructions'] as String? ?? '',
       thumbnailUrl: json['strDrinkThumb'] as String? ?? '',

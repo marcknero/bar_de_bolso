@@ -19,6 +19,11 @@ class CocktailApiService {
       'gin',
       'rum',
       'vodka',
+      'coffee',
+      'espresso',
+      'caipirinha',
+      'whiskey',
+      'tequila',
     ],
   }) async {
     final Map<String, Drink> uniqueDrinksById = <String, Drink>{};
@@ -51,6 +56,9 @@ class CocktailApiService {
         }
       }
 
+      // Garante também receitas que levam "Coffee" como ingrediente, mesmo sem "coffee" no nome.
+      await _fetchByIngredientAndMerge('Coffee', uniqueDrinksById);
+
       if (uniqueDrinksById.isNotEmpty) {
         return uniqueDrinksById.values.toList();
       }
@@ -61,6 +69,56 @@ class CocktailApiService {
     }
 
     return _loadFallbackDrinks();
+  }
+
+  Future<void> _fetchByIngredientAndMerge(
+    String ingredientName,
+    Map<String, Drink> targetMap,
+  ) async {
+    try {
+      final Uri filterUri = Uri.parse(
+        '$_baseUrl/filter.php?i=${Uri.encodeQueryComponent(ingredientName)}',
+      );
+      final http.Response filterResp = await _client
+          .get(filterUri)
+          .timeout(const Duration(seconds: 8));
+
+      if (filterResp.statusCode != 200) return;
+      final Object? decoded = jsonDecode(filterResp.body);
+      if (decoded is! Map<String, dynamic>) return;
+      final Object? list = decoded['drinks'];
+      if (list is! List<dynamic>) return;
+
+      for (final Object? entry in list.take(8)) {
+        if (entry is Map<String, dynamic>) {
+          final String? id = entry['idDrink'] as String?;
+          if (id != null && id.isNotEmpty && !targetMap.containsKey(id)) {
+            final Uri lookupUri = Uri.parse('$_baseUrl/lookup.php?i=$id');
+            final http.Response detailResp = await _client
+                .get(lookupUri)
+                .timeout(const Duration(seconds: 8));
+
+            if (detailResp.statusCode == 200) {
+              final Object? detailDecoded = jsonDecode(detailResp.body);
+              if (detailDecoded is Map<String, dynamic>) {
+                final Object? drinksList = detailDecoded['drinks'];
+                if (drinksList is List<dynamic> && drinksList.isNotEmpty) {
+                  final Object? first = drinksList.first;
+                  if (first is Map<String, dynamic>) {
+                    final Drink drink = Drink.fromCocktailDbJson(first);
+                    if (drink.id.isNotEmpty) {
+                      targetMap[drink.id] = drink;
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    } catch (_) {
+      // Ignora falha pontual nesse filtro auxiliar sem quebrar o catálogo principal.
+    }
   }
 
   Future<List<Drink>> _loadFallbackDrinks() async {

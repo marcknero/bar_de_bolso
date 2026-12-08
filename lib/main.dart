@@ -6,6 +6,8 @@ import 'screens/favorites_screen.dart';
 import 'screens/fridge_screen.dart';
 import 'screens/home_screen.dart';
 import 'services/cocktail_api_service.dart';
+import 'core/utils/ingredient_translator.dart';
+import 'models/drink.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -51,12 +53,13 @@ class _MainShellState extends State<_MainShell> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadInitialCatalog());
   }
 
-  Future<void> _loadInitialCatalog() async {
-    final provider = context.read<BarProvider>();
-    final service = CocktailApiService();
+ Future<void> _loadInitialCatalog() async {
+    final BarProvider provider = context.read<BarProvider>();
+    final CocktailApiService service = CocktailApiService();
 
     provider.setLoading(true);
-    final drinks = await service.fetchCatalog();
+    await IngredientTranslator.loadFromAsset();
+    final List<Drink> drinks = await service.fetchCatalog();
     provider.setDrinks(drinks);
     provider.setLoading(false);
   }
